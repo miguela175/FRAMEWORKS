@@ -1,3 +1,4 @@
+// Componente tarjeta que muestra cada contacto en la lista
 function ContactCard({
   contact,
   variant = 'compact',
@@ -8,6 +9,9 @@ function ContactCard({
   onDelete,
 }) {
   const nicknames = (contact.nicknames || []).slice(0, 2).join(', ');
+  const fullName = `${contact.firstName} ${contact.lastName}`.trim();
+  const noteText = contact.notes || 'Sin notas registradas.';
+  const nicknameText = nicknames || 'Sin apodos agregados';
 
   return (
     <article
@@ -19,19 +23,20 @@ function ContactCard({
           <span className="contact-avatar__icon">👤</span>
         </div>
         <div className="contact-card__title">
-          <strong>{contact.firstName} {contact.lastName}</strong>
-          <span>{contact.phone}</span>
+          <strong className="text-ellipsis" title={fullName}>{fullName}</strong>
+          <span className="text-ellipsis" title={contact.phone}>{contact.phone}</span>
         </div>
       </div>
 
       {variant !== 'compact' && (
         <div className="contact-card__body">
-          <p className="contact-notes">{contact.notes || 'Sin notas registradas.'}</p>
-          <p className="contact-tag">{nicknames || 'Sin apodos agregados'}</p>
+          <p className="contact-notes truncate-multiline" title={noteText}>{noteText}</p>
+          <p className="contact-tag" title={nicknameText}>{nicknameText}</p>
         </div>
       )}
 
       <div className="contact-card__footer">
+        {/* botones para ver, editar y eliminar este contacto */}
         <button type="button" className="view-button" onClick={(event) => { event.stopPropagation(); onView(contact); }}>
           Ver
         </button>

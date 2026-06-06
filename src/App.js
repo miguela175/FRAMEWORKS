@@ -1,14 +1,18 @@
+// Importaciones y hooks de React
 import { useMemo, useState } from 'react';
-import './App.css';
-import ContactCard from './components/ContactCard';
-import ContactDetailsModal from './components/ContactDetailsModal';
-import ContactForm from './components/ContactForm';
+import './styles/App.css';
+import ContactCard from './components/contacts/ContactCard';
+import ContactDetailsModal from './components/contacts/ContactDetailsModal';
+import ContactForm from './components/contacts/ContactForm';
+import { cropText } from './utils';
 
+// Credenciales de prueba utilizadas para autenticación
 const VALID_CREDENTIALS = {
-  username: 'admin',
-  password: 'admin123',
+  username: 'miguel',
+  password: 'miguel123',
 };
 
+// Lista inicial de contactos al iniciar la app
 const initialContacts = [
   {
     id: 1,
@@ -40,6 +44,7 @@ const initialContacts = [
 ];
 
 function App() {
+  // Estado de la app: login, contactos, selección y modo UI
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -48,21 +53,134 @@ function App() {
   const [selectedContactId, setSelectedContactId] = useState(null);
   const [selectedContact, setSelectedContact] = useState(null);
   const [viewMode, setViewMode] = useState('view');
+  const [displayMode, setDisplayMode] = useState('default');
   const [statusMessage, setStatusMessage] = useState('');
   const [detailsContact, setDetailsContact] = useState(null);
 
+  const displayModes = [
+    { id: 'default', label: 'Estándar' },
+    { id: 'blocks', label: 'Bloques' },
+    { id: 'carousel', label: 'Carrusel' },
+    { id: 'mosaic', label: 'Mosaico' },
+  ];
+
+  // Valores derivados según el contacto seleccionado
   const selected = useMemo(
     () => contacts.find((contact) => contact.id === selectedContactId) || null,
     [contacts, selectedContactId],
   );
 
-  const contactList = useMemo(
-    () => contacts.map((contact, index) => ({ ...contact, variant: ['compact', 'detailed', 'badge', 'panel'][index % 4] })),
-    [contacts],
+  const contactList = useMemo(() => contacts, [contacts]);
+
+  // Renderiza botones para cambiar el modo de visualización
+  const renderDisplayButtons = () => (
+    <div className="display-mode-buttons" aria-label="Seleccionar vista de contactos">
+      {displayModes.map(({ id, label }) => (
+        <button
+          key={id}
+          type="button"
+          className={`display-button ${displayMode === id ? 'active' : ''}`}
+          onClick={() => setDisplayMode(id)}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
   );
 
+  // Renderiza los contactos según el modo de visualización seleccionado
+  const renderContactItems = () => {
+    if (contacts.length === 0) {
+      return (
+        <div className="empty-state">
+          No hay contactos todavía. Usa el botón Crear Contacto para comenzar.
+        </div>
+      );
+    }
+
+    if (displayMode === 'blocks') {
+      return (
+        <div className="blocks-grid">
+          {contactList.map((contact) => (
+            <ContactCard
+              key={contact.id}
+              contact={contact}
+              variant="block"
+              selected={selectedContactId === contact.id}
+              onSelect={handleSelect}
+              onView={handleViewDetails}
+              onEdit={handleEditFromCard}
+              onDelete={handleDeleteFromCard}
+            />
+          ))}
+        </div>
+      );
+    }
+
+    if (displayMode === 'carousel') {
+      return (
+        <div className="carousel-panel">
+          <div className="carousel-track">
+            {contactList.map((contact) => (
+              <ContactCard
+                key={contact.id}
+                contact={contact}
+                variant="compact"
+                selected={selectedContactId === contact.id}
+                onSelect={handleSelect}
+                onView={handleViewDetails}
+                onEdit={handleEditFromCard}
+                onDelete={handleDeleteFromCard}
+              />
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    if (displayMode === 'mosaic') {
+      const sizes = ['mosaic-large', 'mosaic-medium', 'mosaic-small'];
+      return (
+        <div className="mosaic-grid">
+          {contactList.map((contact, index) => (
+            <div key={contact.id} className={`mosaic-item ${sizes[index % sizes.length]}`}>
+              <ContactCard
+                contact={contact}
+                variant="block"
+                selected={selectedContactId === contact.id}
+                onSelect={handleSelect}
+                onView={handleViewDetails}
+                onEdit={handleEditFromCard}
+                onDelete={handleDeleteFromCard}
+              />
+            </div>
+          ))}
+        </div>
+      );
+    }
+
+    return (
+      <div className="contacts-list">
+        {contactList.map((contact) => (
+          <ContactCard
+            key={contact.id}
+            contact={contact}
+            variant="compact"
+            selected={selectedContactId === contact.id}
+            onSelect={handleSelect}
+            onView={handleViewDetails}
+            onEdit={handleEditFromCard}
+            onDelete={handleDeleteFromCard}
+          />
+        ))}
+      </div>
+    );
+  };
+
+  // Ayuda a limpiar el mensaje de estado
   const clearStatus = () => setStatusMessage('');
 
+  // Manejador de inicio de sesión
   const handleLogin = (event) => {
     event.preventDefault();
 
@@ -79,6 +197,7 @@ function App() {
     setError('Credenciales incorrectas. Intenta nuevamente.');
   };
 
+  // Reinicia sesión y vuelve a la pantalla de login
   const handleLogout = () => {
     setAuthenticated(false);
     setError('');
@@ -87,17 +206,20 @@ function App() {
     setStatusMessage('');
   };
 
+  // Cambia al modo de creación de contacto
   const handleCreateClick = () => {
     setViewMode('create');
     setStatusMessage('');
     setSelectedContactId(null);
   };
 
+  // Vuelve el panel derecho a la vista predeterminada
   const handleViewClick = () => {
     setViewMode('view');
     setStatusMessage('');
   };
 
+  // Comienza a editar el contacto seleccionado
   const handleEditClick = () => {
     if (!selected) {
       setStatusMessage('Selecciona un contacto de la lista para editarlo.');
@@ -108,6 +230,7 @@ function App() {
     setStatusMessage('');
   };
 
+  // Elimina el contacto seleccionado tras confirmar
   const handleDeleteClick = () => {
     if (!selected) {
       setStatusMessage('Selecciona un contacto de la lista para eliminarlo.');
@@ -123,6 +246,7 @@ function App() {
     setViewMode('view');
   };
 
+  // Guarda un nuevo contacto o actualiza uno existente
   const handleFormSubmit = (contact) => {
     if (viewMode === 'edit' && contact.id) {
       setContacts((current) => current.map((item) => (item.id === contact.id ? contact : item)));
@@ -138,11 +262,14 @@ function App() {
     setSelectedContact(null);
   };
 
+  // Alterna la selección de un contacto
   const handleSelect = (contactId) => {
-    setSelectedContactId(contactId);
+    setSelectedContactId((current) => (current === contactId ? null : contactId));
+    setSelectedContact((current) => (current?.id === contactId ? null : current));
     setStatusMessage('');
   };
 
+  // Abre el modal de detalles de un contacto
   const handleViewDetails = (contact) => {
     setDetailsContact(contact);
     setStatusMessage('');
@@ -152,6 +279,7 @@ function App() {
     setDetailsContact(null);
   };
 
+  // Edita un contacto desde el botón de la tarjeta
   const handleEditFromCard = (contact) => {
     setSelectedContactId(contact.id);
     setSelectedContact(contact);
@@ -159,6 +287,7 @@ function App() {
     setStatusMessage('');
   };
 
+  // Elimina un contacto desde el botón de la tarjeta
   const handleDeleteFromCard = (contact) => {
     const confirmed = window.confirm(`¿Eliminar a ${contact.firstName} ${contact.lastName}?`);
     if (!confirmed) {
@@ -247,6 +376,10 @@ function App() {
               </button>
             </div>
 
+            <div className="display-mode-panel">
+              {renderDisplayButtons()}
+            </div>
+
             {statusMessage && <div className="status-banner">{statusMessage}</div>}
 
             <div className="contacts-layout">
@@ -255,26 +388,7 @@ function App() {
                   <h3>Lista de contactos</h3>
                   <span>{contacts.length} contactos</span>
                 </div>
-                {contacts.length === 0 ? (
-                  <div className="empty-state">
-                    No hay contactos todavía. Usa el botón Crear Contacto para comenzar.
-                  </div>
-                ) : (
-                  <div className="contacts-list">
-                    {contactList.map((contact) => (
-                      <ContactCard
-                        key={contact.id}
-                        contact={contact}
-                        variant={contact.variant}
-                        selected={selectedContactId === contact.id}
-                        onSelect={handleSelect}
-                        onView={handleViewDetails}
-                        onEdit={handleEditFromCard}
-                        onDelete={handleDeleteFromCard}
-                      />
-                    ))}
-                  </div>
-                )}
+                {renderContactItems()}
               </section>
 
               <section className="contacts-detail-panel">
@@ -299,6 +413,50 @@ function App() {
                       clearStatus();
                     }}
                   />
+                ) : selected ? (
+                  <div className="contact-detail-card">
+                    <div className="detail-header">
+                      <div className="detail-avatar" style={{ backgroundColor: selected.avatarColor || '#2563eb' }}>
+                        <span>👤</span>
+                      </div>
+                      <div>
+                        <h3 className="detail-value text-ellipsis" title={`${selected.firstName} ${selected.lastName}`}>
+                          {cropText(`${selected.firstName} ${selected.lastName}`, 12)}
+                        </h3>
+                        <p className="detail-role">Contacto seleccionado</p>
+                      </div>
+                    </div>
+                    <div className="detail-row">
+                      <span className="detail-label">Teléfono</span>
+                      <span className="detail-value text-ellipsis" title={selected.phone}>{cropText(selected.phone || '', 12)}</span>
+                    </div>
+                    <div className="detail-row">
+                      <span className="detail-label">Apodos</span>
+                      <span
+                        className="detail-value text-ellipsis"
+                        title={(selected.nicknames || []).join(', ') || 'Sin apodos'}
+                      >
+                        {cropText((selected.nicknames || []).join(', ') || 'Sin apodos', 12)}
+                      </span>
+                    </div>
+                    <div className="detail-row">
+                      <span className="detail-label">Notas</span>
+                      <span
+                        className="detail-value truncate-multiline"
+                        title={selected.notes || 'Sin notas'}
+                      >
+                        {cropText(selected.notes || 'Sin notas', 12)}
+                      </span>
+                    </div>
+                    <div className="detail-actions">
+                      <button type="button" className="primary-button" onClick={handleEditClick}>
+                        Editar
+                      </button>
+                      <button type="button" className="secondary-button" onClick={handleDeleteClick}>
+                        Eliminar
+                      </button>
+                    </div>
+                  </div>
                 ) : (
                   <div className="detail-placeholder">
                     <p>Selecciona un contacto para ver más opciones.</p>
